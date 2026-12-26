@@ -357,6 +357,12 @@ body:has(#app>.hall)::before{position:fixed}
  .acct>div{left:64px;bottom:0}
 }
 @media(max-width:899px){.sh.rail{justify-content:space-between;align-items:center}.acct>div{right:0;top:48px}}
+/* Wide tables: use the whole screen, and wrap instead of hiding columns */
+main.sm,#app.sa main.sm{max-width:none;width:100%;min-width:0;padding-left:clamp(16px,2vw,32px);padding-right:clamp(16px,2vw,32px)}
+.tw table{width:100%;min-width:0}
+.tw th,.tw td{white-space:normal;padding:10px 8px}
+.tw td .btn{white-space:nowrap;margin:2px}
+.tw td[style*="nowrap"]:has(.btn){white-space:normal!important}
 </style></head>
 <body><div id="app"></div><div id="modal"></div>
 <script>
