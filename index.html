@@ -324,6 +324,22 @@ body:has(#app>.hall)::before{position:fixed}
 @media screen{body:has(#app>.hall){background:var(--scene),var(--shell);background-attachment:fixed}#app>.hall{padding-bottom:200px}}
 @media(max-width:860px){.lb{background:var(--shell);padding-bottom:30px}}
 /* ===== END SCENE ===== */
+/* Sidebar: logo and account stay put; only the menu may scroll, on very short screens */
+@media(min-width:900px){
+ .sa .sh{height:100vh;height:100dvh;overflow:hidden;padding:18px 16px 14px}
+ .sa .sh>*{flex-shrink:0}
+ .sa .sh>img,.sa .sh>svg{width:68px;height:68px}
+ .sa .sh>div:nth-of-type(1){margin:4px 0 10px}
+ .sa .sh nav{flex:1 1 0;min-height:0;overflow-y:auto;gap:2px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
+ .sa .sh nav button{flex-shrink:0;padding:8px 14px}
+ .sa .sh>.row{padding-top:10px;gap:6px}
+}
+@media(min-width:900px) and (max-height:760px){
+ .sa .sh{gap:4px}.sa .sh>img,.sa .sh>svg{width:52px;height:52px;padding:4px}
+ .sa .sh>div:nth-of-type(1){margin:0 0 6px}.sa .sh>div:nth-of-type(1) .sn{font-size:18px}
+ .sa .sh nav button{padding:5px 14px}
+ .sa .sh>.row{flex-direction:row;flex-wrap:wrap}.sa .sh>.row .avbtn{flex:0 0 100%}.sa .sh>.row .btn{flex:1;width:auto}
+}
 </style></head>
 <body><div id="app"></div><div id="modal"></div>
 <script>
