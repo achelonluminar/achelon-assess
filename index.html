@@ -340,6 +340,23 @@ body:has(#app>.hall)::before{position:fixed}
  .sa .sh nav button{padding:5px 14px}
  .sa .sh>.row{flex-direction:row;flex-wrap:wrap}.sa .sh>.row .avbtn{flex:0 0 100%}.sa .sh>.row .btn{flex:1;width:auto}
 }
+/* ===== Icon rail (layout D) ===== */
+.sh.rail::before{display:none}
+.rail .ri{width:22px;height:22px;padding:0;background:none;box-shadow:none;border-radius:0}
+.rail nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;text-align:center}
+.acct{position:relative}.acct>summary{cursor:pointer;display:flex;justify-content:center}.acct>summary::before{display:none}
+.acct>div{position:absolute;z-index:60;width:210px;padding:10px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh2);display:flex;flex-direction:column;text-align:left}
+.acct small{color:var(--mut);margin-bottom:6px}.acct>div b,.acct>div small{padding:0 8px}
+.acct>div button{font:14px var(--sans);color:var(--ink);background:none;border:0;border-radius:8px;padding:8px;text-align:left;cursor:pointer}.acct>div button:hover{background:var(--tint)}
+@media(min-width:900px){
+ #app.sa{grid-template-columns:96px minmax(0,1fr)}
+ #app.sa .sh.rail{overflow:visible;padding:16px 8px;gap:14px;align-items:stretch}
+ #app.sa .sh.rail>img,#app.sa .sh.rail>svg{width:60px;height:60px;padding:4px;margin:0 auto}
+ #app.sa .sh.rail nav{overflow:visible;gap:6px}
+ #app.sa .sh.rail nav button{width:100%;padding:10px 2px}
+ .acct>div{left:64px;bottom:0}
+}
+@media(max-width:899px){.sh.rail{justify-content:space-between;align-items:center}.acct>div{right:0;top:48px}}
 </style></head>
 <body><div id="app"></div><div id="modal"></div>
 <script>
@@ -527,7 +544,10 @@ async function staff(){try{D=await R('staffData',TOK)}catch(e){const m=String(e.
 // Everything below works from the data already in the browser, so switching tabs costs no waiting.
 function drawStaff(){
  const T=['Home','Submissions','Work','Exams','Assessments','Homework'].concat(adm()?['Candidates','Classes','Staff']:[]);
- shell(`<header class="sh">${logo()}<div><div class="sn">${SCHOOL}</div><small style="color:var(--gold2)">${adm()?'Administration':'Teacher room'}</small></div><nav>${T.map(t=>`<button class="${t===tab?'on':''}" onclick="goTab('${t}')">${t}</button>`).join('')}</nav><div class="row"><button class="avbtn" onclick="myPhotoModal()" title="Change your photo"><span id="myav">${avatar(MYPH&&(MYPH.thumb||MYPH.photo),D.me.name,38)}</span><span>${esc(D.me.name)}</span></button><button class="btn sm ghost" onclick="refresh(false,this)">Refresh</button><button class="btn sm gold" onclick="pwModal(false)">Password</button><button class="btn sm ghost" onclick="out()">Sign out</button></div></header><main class="sm" id="sp"></main>`);loadMyPhoto();$('#app').className='sa';
+ const ic=d=>`<svg class="ri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+ const G=[['Home','M3 11l9-8 9 8M5 10v10h14V10',['Home']],['Exams','M6 3h9l4 4v14H6zM9 12h7M9 16h7',['Exams','Assessments','Homework']],['Marking','M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',['Submissions','Work']],['Students','M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-8 14-8 14 0M17 4a4 4 0 010 7M18 15c3 1 4 3 4 6',['Candidates','Classes']],['Manage','M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',['Staff']]].map(([n,d,l])=>[n,d,l.filter(t=>T.includes(t))]).filter(g=>g[2].length);
+ const cur=G.find(g=>g[2].includes(tab))||G[0];
+ shell(`<header class="sh rail">${logo()}<nav>${G.map(g=>`<button class="${g===cur?'on':''}" onclick="goTab('${g[2][0]}')">${ic(g[1])}<span>${g[0]}</span></button>`).join('')}</nav><details class="acct"><summary title="${esc(D.me.name)}" aria-label="Account menu"><span id="myav">${avatar(MYPH&&(MYPH.thumb||MYPH.photo),D.me.name,40)}</span></summary><div><b>${esc(D.me.name)}</b><small>${adm()?'Administration':'Teacher room'}</small><button onclick="myPhotoModal()">Change photo</button><button onclick="refresh(false,this)">Refresh</button><button onclick="pwModal(false)">Password</button><button onclick="out()">Sign out</button></div></details></header><main class="sm">${cur[2].length>1?`<div class="ptabs">${cur[2].map(t=>`<button class="${t===tab?'on':''}" onclick="goTab('${t}')">${t}</button>`).join('')}</div>`:''}<div id="sp"></div></main>`);loadMyPhoto();$('#app').className='sa';
  if(!T.includes(tab))tab='Home';rerender();
  // New submissions appear by themselves: a quiet check once a minute while the Submissions tab is open.
  if(!rt)rt=setInterval(()=>{if(TOK&&D&&(tab==='Submissions'||tab==='Home')&&!dr&&!document.hidden&&!$('#modal').innerHTML)refresh(true)},60000)}
