@@ -381,6 +381,17 @@ main.sm,#app.sa main.sm{max-width:none;width:100%;min-width:0;padding-left:clamp
  .xs .xh .xr{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center;justify-self:stretch}
  .xs .xh .tm{font-size:15px}
 }
+/* ===== HOLIDAY SIGN-IN: interactive snow and snowman, day/night sky ===== */
+.lg .lb{position:relative;overflow:hidden;padding-bottom:220px;text-shadow:0 1px 6px rgba(5,20,40,.6);transition:background 1s}
+.lg .lb::before{display:none}
+.lg .lb.night{background:linear-gradient(#081530,#132F55 60%,#264A78)}
+.lg .lb.day{background:linear-gradient(#1D4E83,#3C77AE 60%,#8DBBDD)}
+.lb>*:not(.sky):not(.man){position:relative;z-index:1}
+.sky{position:absolute;inset:0;z-index:0;pointer-events:none;width:100%;height:100%}
+.man{position:absolute;bottom:0;left:50%;width:min(100%,480px);transform:translateX(-50%);z-index:2;cursor:pointer;overflow:visible}
+.man .hop{animation:hop .7s ease}@keyframes hop{40%{transform:translateY(-22px)}}
+@media(max-width:860px){.lg .lb{padding-bottom:130px}.man{width:260px}}
+@media print{.sky,.man{display:none}}
 </style></head>
 <body><div id="app"></div><div id="modal"></div>
 <script>
@@ -1069,4 +1080,29 @@ function crash(){document.title='404 Not Found';document.body.style.cssText='bac
  if(kind==='portal'){PTOK?stuOpen():hallView()}
  else if(STAFF)(TOK?staff():staffLoginView());else loginView();
 })();
-</script></body></html>
+</script><script>
+/* Holiday sign-in scene. Delete this script and the HOLIDAY SIGN-IN styles after the season. */
+(()=>{const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let mx=-999,my=-999;
+addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY});addEventListener('pointerdown',e=>{mx=e.clientX;my=e.clientY});
+const tree=x=>`<path fill="#2F6B57" d="M${x} 40l28 50h-12l24 44h-14l22 40h-96l22-40h-14l24-44h-12z"/><path fill="#6B4A32" d="M${x-6} 174h12v20h-12z"/>`;
+const art=`<svg class="man" viewBox="0 0 480 200" aria-hidden="true">${tree(70)}${tree(410)}<path fill="#E9F0FA" d="M0 190q120-22 240-6t240-4v20H0z"/><g class="body"><g fill="#F7FAFF"><circle cx="240" cy="158" r="36"/><circle cx="240" cy="110" r="25"/></g><path stroke="#8B6A4A" stroke-width="4" d="M218 108l-36-24M262 108l36-24"/><g class="head"><circle cx="240" cy="72" r="21" fill="#F7FAFF"/><path fill="#101F38" stroke="#BF9B55" d="M222 54h36v5h-36zM229 32h22v22h-22z"/><g class="eyes" fill="#101F38"><circle cx="232" cy="68" r="3"/><circle cx="248" cy="68" r="3"/></g><path class="nose" stroke="#E8862E" stroke-width="6" stroke-linecap="round" d="M240 76l14 4"/></g><path stroke="#A93528" stroke-width="9" fill="none" d="M222 89q18 9 36 0M252 93l8 30"/></g></svg>`;
+function start(lb){const c=document.createElement('canvas');c.className='sky';lb.prepend(c);lb.insertAdjacentHTML('beforeend',art);
+ const x=c.getContext('2d'),man=lb.querySelector('.man'),eyes=man.querySelector('.eyes'),nose=man.querySelector('.nose'),head=man.querySelector('.head'),body=man.querySelector('.body');
+ man.onclick=()=>{body.classList.remove('hop');void body.getBoundingClientRect();body.classList.add('hop')};
+ const F=Array.from({length:110},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*2.4,dx:0,dy:0}));
+ const draw=()=>{if(!lb.isConnected)return;const w=c.width=lb.clientWidth,h=c.height=lb.clientHeight,b=lb.getBoundingClientRect(),hr=new Date().getHours(),day=hr>=6&&hr<18;
+  lb.classList.toggle('day',day);lb.classList.toggle('night',!day);
+  x.fillStyle=day?'#FFD873':'#F3EFD9';x.shadowColor=x.fillStyle;x.shadowBlur=30;x.beginPath();x.arc(w-70,70,day?32:24,0,7);x.fill();x.shadowBlur=0;
+  if(!day){x.fillStyle="#0A1835";x.beginPath();x.arc(w-58,62,21,0,7);x.fill()}
+  x.fillStyle='rgba(255,255,255,.85)';
+  for(const f of F){let px=f.x*w,py=f.y*h;const ax=mx-b.left-px,ay=my-b.top-py,d=Math.hypot(ax,ay);
+   if(!calm){f.y+=f.r*.45/h;if(d<170&&d>1){const k=d<45?-.6:.18;f.dx+=ax/d*k;f.dy+=ay/d*k}f.dx*=.94;f.dy*=.94;f.x+=f.dx/w;f.y+=f.dy/h;if(f.y>1||f.y<-.05||f.x<0||f.x>1){f.x=Math.random();f.y=0;f.dx=f.dy=0}}
+   x.beginPath();x.arc(f.x*w,f.y*h,f.r,0,7);x.fill()}
+  if(mx>-999){const m=man.getBoundingClientRect(),ax=mx-(m.left+m.width/2),ay=my-(m.top+m.height*.36),d=Math.hypot(ax,ay)||1,ux=ax/d,uy=ay/d;
+   eyes.setAttribute('transform',`translate(${ux*3} ${uy*2.5})`);nose.setAttribute('d',`M240 76l${ux*15} ${4+uy*7}`);head.setAttribute('transform',`rotate(${Math.max(-12,Math.min(12,ax/25))} 240 90)`)}
+  if(!calm)requestAnimationFrame(draw)};
+ draw()}
+const look=()=>{const lb=document.querySelector('.lg .lb');if(lb&&!lb.querySelector('.sky'))start(lb)};
+new MutationObserver(look).observe(document.documentElement,{childList:true,subtree:true});look()})();
+</script>
+</body></html>
