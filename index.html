@@ -386,12 +386,18 @@ main.sm,#app.sa main.sm{max-width:none;width:100%;min-width:0;padding-left:clamp
 .lg .lb::before{display:none}
 .lg .lb.night{background:linear-gradient(#081530,#132F55 60%,#264A78)}
 .lg .lb.day{background:linear-gradient(#1D4E83,#3C77AE 60%,#8DBBDD)}
-.lb>*:not(.sky):not(.man){position:relative;z-index:1}
+.lb>*:not(.sky):not(.man):not(.land){position:relative;z-index:1}
 .sky{position:absolute;inset:0;z-index:0;pointer-events:none;width:100%;height:100%}
 .man{position:absolute;bottom:0;left:50%;width:min(100%,480px);transform:translateX(-50%);z-index:2;cursor:pointer;overflow:visible}
 .man .hop{animation:hop .7s ease}@keyframes hop{40%{transform:translateY(-22px)}}
 @media(max-width:860px){.lg .lb{padding-bottom:130px}.man{width:260px}}
-@media print{.sky,.man{display:none}}
+@media print{.sky,.man,.land{display:none}}
+.land{position:absolute;left:0;bottom:0;width:100%;height:260px;z-index:0;pointer-events:none}
+.lg .lb{padding-bottom:250px}.man{bottom:6px;filter:drop-shadow(0 0 12px rgba(255,255,255,.55))}
+.bulb{animation:twinkle 1.8s ease-in-out infinite alternate}@keyframes twinkle{from{opacity:.25}to{opacity:1;filter:drop-shadow(0 0 5px #FFE08A)}}
+@media(max-width:860px){.lg .lb{padding-bottom:150px}.land{height:160px}}
+@media(prefers-reduced-motion:reduce){.bulb{animation:none}}
+
 </style></head>
 <body><div id="app"></div><div id="modal"></div>
 <script>
@@ -731,9 +737,7 @@ function expPdf(){const{v,L}=clExportRows();if(!L.length)return toast('There are
  const cs=getComputedStyle(document.documentElement),nv=cs.getPropertyValue('--navy').trim()||'#12284d',gd=cs.getPropertyValue('--gold').trim()||'#C6A15B';
  const fl=[cf.id.trim()&&'ID contains "'+cf.id.trim()+'"',cf.type&&'Type: '+cf.type,cf.status&&'Status: '+cf.status,cf.from&&'Running from '+fd(cf.from),cf.to&&'Until '+fd(cf.to)].filter(Boolean).join(' · ')||'No filters: current classes';
  const w=window.open('','_blank');if(!w)return toast('Your browser blocked the PDF window. Allow pop-ups for this site and try again.');
- w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Class list ${today()}</title><style>@page{size:A4 landscape;margin:14mm}body{font:12px/1.4 'Times New Roman',Times,serif;color:${nv}}h1{font-size:21px;margin:0}.top{display:flex;gap:14px;align-items:center;border-bottom:3px solid ${gd};padding-bottom:10px;margin-bottom:12px}img{height:56px}table{width:100%;border-collapse:collapse}th{background:${nv};color:#fff;text-align:left;padding:6px 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}td{padding:6px 8px;border-bottom:1px solid #ccd3df;vertical-align:top}small{color:#5b6b85}/* Loading state: offset the space reserved for the welcome message */
-.fxb{transition:transform .5s ease}.fx:not(.done) .fxb{transform:translateY(45px)}
-</style></head><body>
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Class list ${today()}</title><style>@page{size:A4 landscape;margin:14mm}body{font:12px/1.4 'Times New Roman',Times,serif;color:${nv}}h1{font-size:21px;margin:0}.top{display:flex;gap:14px;align-items:center;border-bottom:3px solid ${gd};padding-bottom:10px;margin-bottom:12px}img{height:56px}table{width:100%;border-collapse:collapse}th{background:${nv};color:#fff;text-align:left;padding:6px 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}td{padding:6px 8px;border-bottom:1px solid #ccd3df;vertical-align:top}small{color:#5b6b85}</style></head><body>
   <div class="top"><img src="${LOGO}" alt=""><div><h1>${esc(SCHOOL)}</h1><div>Class list · ${fd(v.t)}</div><small>${esc(fl)} · ${L.length} class${L.length===1?'':'es'}</small></div></div>
   <table><tr><th>Class ID</th><th>Name</th><th>Type</th><th>Schedule</th><th>Start</th><th>Finish</th><th>Hours</th><th>Fee</th><th>Enrolled / cap</th><th>Status</th></tr>${L.map(c=>`<tr><td>${esc(c.ClassID)}</td><td>${esc(c.Name)}</td><td>${esc(c.Type)}</td><td>${esc(c.Schedule)}</td><td>${fd(c.Start)}</td><td>${fd(c.End)}</td><td>${esc(c.Hours)}</td><td>${money(c.Fee)}</td><td>${c.Enrolled} / ${c.Cap}</td><td>${c.End<v.t?'Archived':esc(c.Status)}</td></tr>`).join('')}</table></body></html>`);
  w.document.close();w.focus();setTimeout(()=>w.print(),500)}
@@ -1084,17 +1088,24 @@ function crash(){document.title='404 Not Found';document.body.style.cssText='bac
 /* Holiday sign-in scene. Delete this script and the HOLIDAY SIGN-IN styles after the season. */
 (()=>{const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let mx=-999,my=-999;
 addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY});addEventListener('pointerdown',e=>{mx=e.clientX;my=e.clientY});
-const tree=x=>`<path fill="#2F6B57" d="M${x} 40l28 50h-12l24 44h-14l22 40h-96l22-40h-14l24-44h-12z"/><path fill="#6B4A32" d="M${x-6} 174h12v20h-12z"/>`;
-const art=`<svg class="man" viewBox="0 0 480 200" aria-hidden="true">${tree(70)}${tree(410)}<path fill="#E9F0FA" d="M0 190q120-22 240-6t240-4v20H0z"/><g class="body"><g fill="#F7FAFF"><circle cx="240" cy="158" r="36"/><circle cx="240" cy="110" r="25"/></g><path stroke="#8B6A4A" stroke-width="4" d="M218 108l-36-24M262 108l36-24"/><g class="head"><circle cx="240" cy="72" r="21" fill="#F7FAFF"/><path fill="#101F38" stroke="#BF9B55" d="M222 54h36v5h-36zM229 32h22v22h-22z"/><g class="eyes" fill="#101F38"><circle cx="232" cy="68" r="3"/><circle cx="248" cy="68" r="3"/></g><path class="nose" stroke="#E8862E" stroke-width="6" stroke-linecap="round" d="M240 76l14 4"/></g><path stroke="#A93528" stroke-width="9" fill="none" d="M222 89q18 9 36 0M252 93l8 30"/></g></svg>`;
-function start(lb){const c=document.createElement('canvas');c.className='sky';lb.prepend(c);lb.insertAdjacentHTML('beforeend',art);
+const fir=(x,y,k,c,lit)=>`<g transform="translate(${x} ${y}) scale(${k})"><path fill="${c}" d="M0-130L26-84H14L38-44H22L50 0H-50L-22-44H-38L-14-84H-26Z"/><path fill="#fff" opacity=".85" d="M0-130L17-100Q6-108 0-100Q-6-108-17-100Z M-38-44Q-20-54-6-46L-22-44Z M38-44Q20-54 6-46L22-44Z"/>${lit?[[0,-108],[-12,-78],[13,-66],[-25,-34],[4,-28],[28,-18],[-32,-8]].map(([a,b],i)=>`<circle class="bulb" cx="${a}" cy="${b}" r="4" fill="${['#FFD873','#FF8E7A','#9FE7FF'][i%3]}" style="animation-delay:${i*.3}s"/>`).join('')+'<path class="bulb" fill="#FFE08A" d="M0-148l5 12h13l-10 8 4 13-12-8-12 8 4-13-10-8h13z"/>':''}</g>`;
+const land=`<svg class="land" viewBox="0 0 1000 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${Array.from({length:17},(_,i)=>fir(i*63,170+(i%3)*9,.5+(i%4)*.08,'#35607A')).join('')}<path fill="#B9CFE8" d="M0 165Q180 120 380 165T760 155T1000 150V260H0Z"/>${[[190,215,.85],[285,200,.6],[715,202,.65],[815,220,.95],[905,205,.7],[95,208,.7]].map(([x,y,k],i)=>fir(x,y,k,i%2?'#255A49':'#2F6B57',1)).join('')}<path fill="#DCE8F7" d="M0 215Q200 170 430 214T1000 200V260H0Z"/><path fill="#F7FAFF" d="M0 240Q140 208 320 236T640 232T1000 228V260H0Z"/></svg>`;
+const art=`<svg class="man" viewBox="0 0 480 200" aria-hidden="true"><g class="body"><g fill="#F7FAFF"><circle cx="240" cy="158" r="36"/><circle cx="240" cy="110" r="25"/></g><path stroke="#8B6A4A" stroke-width="4" d="M218 108l-36-24M262 108l36-24"/><g class="head"><circle cx="240" cy="72" r="21" fill="#F7FAFF"/><path fill="#101F38" stroke="#BF9B55" d="M222 54h36v5h-36zM229 32h22v22h-22z"/><g class="eyes" fill="#101F38"><circle cx="232" cy="68" r="3"/><circle cx="248" cy="68" r="3"/></g><path class="nose" stroke="#E8862E" stroke-width="6" stroke-linecap="round" d="M240 76l14 4"/></g><path stroke="#A93528" stroke-width="9" fill="none" d="M222 89q18 9 36 0M252 93l8 30"/></g></svg>`;
+function start(lb){const c=document.createElement('canvas');c.className='sky';lb.prepend(c);lb.insertAdjacentHTML('beforeend',land+art);
  const x=c.getContext('2d'),man=lb.querySelector('.man'),eyes=man.querySelector('.eyes'),nose=man.querySelector('.nose'),head=man.querySelector('.head'),body=man.querySelector('.body');
  man.onclick=()=>{body.classList.remove('hop');void body.getBoundingClientRect();body.classList.add('hop')};
- const F=Array.from({length:110},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*2.4,dx:0,dy:0}));
+ const F=Array.from({length:230},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*2.4,dx:0,dy:0}));
  const draw=()=>{if(!lb.isConnected)return;const w=c.width=lb.clientWidth,h=c.height=lb.clientHeight,b=lb.getBoundingClientRect(),hr=new Date().getHours(),day=hr>=6&&hr<18;
   lb.classList.toggle('day',day);lb.classList.toggle('night',!day);
+  const T=calm?0:performance.now()/1000;
+  const star=(px,py,r,a)=>{x.globalAlpha=a;x.beginPath();for(let i=0;i<8;i++){const q=i*Math.PI/4,d=i%2?r*.3:r;x.lineTo(px+Math.cos(q)*d,py+Math.sin(q)*d)}x.fill();x.globalAlpha=1};
+  if(!day){for(const [col,o] of [['120,255,200',0],['170,140,255',2]]){const g=x.createLinearGradient(0,0,0,h*.5);g.addColorStop(0,`rgba(${col},0)`);g.addColorStop(.5,`rgba(${col},.16)`);g.addColorStop(1,`rgba(${col},0)`);x.fillStyle=g;x.beginPath();x.moveTo(-60,h*.1);for(let i=-60;i<=w+100;i+=40)x.lineTo(i,h*.14+Math.sin(i/110+T*.4+o)*30+o*14);for(let i=w+100;i>=-60;i-=40)x.lineTo(i,h*.4+Math.sin(i/90+T*.3+o)*34);x.fill()}
+   x.fillStyle='#FFF4C2';for(let i=0;i<45;i++)star((i*137.5)%w,(i*71.3)%(h*.55),2+i%3,.35+.6*Math.abs(Math.sin(T+i)))}
   x.fillStyle=day?'#FFD873':'#F3EFD9';x.shadowColor=x.fillStyle;x.shadowBlur=30;x.beginPath();x.arc(w-70,70,day?32:24,0,7);x.fill();x.shadowBlur=0;
   if(!day){x.fillStyle="#0A1835";x.beginPath();x.arc(w-58,62,21,0,7);x.fill()}
-  x.fillStyle='rgba(255,255,255,.85)';
+  for(const [cy,k,v,o] of [[.07,1,14,0],[.17,.65,9,.4],[.44,.8,11,.7],[.04,.55,7,.85]]){const px=((o*(w+300)+T*v)%(w+300))-150,py=h*cy+20;x.fillStyle=day?'rgba(255,255,255,.55)':'rgba(190,210,255,.16)';x.beginPath();for(const [a,b,r] of [[-55,8,26],[-22,-8,36],[18,-14,42],[55,6,30],[5,12,34]]){x.moveTo(px+(a+r)*k,py+b*k);x.arc(px+a*k,py+b*k,r*k,0,7)}x.fill()}
+  if(mx>-999&&!calm){x.fillStyle='#FFE08A';for(let i=0;i<7;i++){const q=T*2+i*.9;star(mx-b.left+Math.cos(q)*(14+i*4),my-b.top+Math.sin(q*1.3)*(14+i*3),7-i*.6,.9-i*.1)}}
+  x.fillStyle='rgba(255,255,255,.9)';
   for(const f of F){let px=f.x*w,py=f.y*h;const ax=mx-b.left-px,ay=my-b.top-py,d=Math.hypot(ax,ay);
    if(!calm){f.y+=f.r*.45/h;if(d<170&&d>1){const k=d<45?-.6:.18;f.dx+=ax/d*k;f.dy+=ay/d*k}f.dx*=.94;f.dy*=.94;f.x+=f.dx/w;f.y+=f.dy/h;if(f.y>1||f.y<-.05||f.x<0||f.x>1){f.x=Math.random();f.y=0;f.dx=f.dy=0}}
    x.beginPath();x.arc(f.x*w,f.y*h,f.r,0,7);x.fill()}
