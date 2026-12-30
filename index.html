@@ -363,6 +363,24 @@ main.sm,#app.sa main.sm{max-width:none;width:100%;min-width:0;padding-left:clamp
 .tw th,.tw td{white-space:normal;padding:10px 8px}
 .tw td .btn{white-space:nowrap;margin:2px}
 .tw td[style*="nowrap"]:has(.btn){white-space:normal!important}
+/* ===== Exam and homework header: logo + details | title | due date + section ===== */
+.xs .xh{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px;padding:10px 24px;min-height:72px}
+.xs .xh>div:first-child{display:flex;flex-direction:row;align-items:center;gap:14px;justify-self:start;position:relative}
+.xs .xh>div:first-child>img,.xs .xh>div:first-child>svg{width:48px;height:48px;margin:0;flex:none}
+.xs .xh .inf{position:relative;margin:0}
+.xs .xh .inf summary{font-size:13px;white-space:nowrap;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 12px;color:#fff}
+.xs .xh .inf dl{position:absolute;left:0;top:calc(100% + 8px);z-index:60;min-width:260px}
+.xs .xh .xt{text-align:center;min-width:0}
+.xs .xh .xt .sn{font-size:14px;color:var(--gold2)}.xs .xh .xt h2{font-size:22px;margin:0}
+.xs .xh .xr{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:4px;justify-self:end;text-align:right}
+.xs .xh .tm{font-size:18px;line-height:1.2;padding:5px 14px;border-radius:8px;white-space:nowrap}
+.xs .xh .xr small{font-size:12px;color:var(--gold2);white-space:nowrap}
+@media(max-width:720px){
+ .xs .xh{grid-template-columns:auto minmax(0,1fr);gap:8px 12px;padding:8px 12px}
+ .xs .xh .xt{text-align:right}.xs .xh .xt h2{font-size:18px}
+ .xs .xh .xr{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center;justify-self:stretch}
+ .xs .xh .tm{font-size:15px}
+}
 </style></head>
 <body><div id="app"></div><div id="modal"></div>
 <script>
@@ -440,9 +458,9 @@ function trkOne(i){const b=$('#trk').children[i],qs=papers[pi].qs;if(b)b.classLi
 function render(){const{meta,qs}=papers[pi],rd=meta.type==='reading';
  const img=meta.image?pic(meta.image,'mi'):'',mat=meta.material?`<div class="mt">${nl(meta.material)}</div>`:'';
  const split=img||(rd&&meta.material),left=img+(rd?mat:''),right=(rd?'':mat)+qs.map(qHtml).join('');
- shell(`<div class="xs">${head(`<div class="tm" id="tm">--:--</div><small>${PSC()} ${pi+1} of ${S.exam.papers.length} · ${esc(S.exam.papers[pi].name)}</small>`)}<main id="pa"><nav class="trk" id="trk" aria-label="Question tracker"></nav>${meta.audio?'<div class="aud" id="aud"></div>':''}${split?`<div class="split"><section class="pane">${left}</section><section class="pane">${right}</section></div>`:`<section class="pane one">${right}</section>`}<footer class="xf"><small id="pg"></small><button class="btn ghost" id="fin">Review and finish ${PS()}</button></footer></main></div>`);
+ shell(`<div class="xs">${head(`<div class="tm" id="tm">--:--</div><small>${PSC()} ${pi+1} of ${S.exam.papers.length} · ${esc(S.exam.papers[pi].name)}</small>`)}<main id="pa"><nav class="trk" id="trk" aria-label="Question tracker"></nav>${meta.audio?'<div class="aud" id="aud"></div>':''}${split?`<div class="split"><section class="pane">${left}</section><section class="pane">${right}</section></div>`:`<section class="pane one">${right}</section>`}<footer class="xf"><small id="pg"></small><button class="btn ghost" id="fin">${pi+1<S.exam.papers.length?`Next ${PS()} (${pi+2} of ${S.exam.papers.length})`:`Review and submit`}</button></footer></main></div>`);
  loadImgs();trk();document.querySelectorAll('[data-q]').forEach(el=>{const h=()=>{const id=el.dataset.q;let v;if(el.type==='checkbox')v=[...document.querySelectorAll('[data-q="'+id+'"]:checked')].map(z=>z.value).sort().join(',');else{if(el.type==='radio'&&!el.checked)return;v=el.value}A[id]=v;const w=$('#wc'+el.dataset.i);if(w)w.textContent=wc(v)+' words';trkOne(+el.dataset.i)};el.oninput=h;el.onchange=h});
- $('#fin').onclick=()=>{const un=qs.map((q,i)=>has(q)?'':i+1).filter(Boolean),last=pi+1>=papers.length||pi+1>=S.exam.papers.length;modal(`<h3>Review this ${PS()}</h3><p>${qs.length-un.length} of ${qs.length} answered.${un.length?'<br>Unanswered: <b>'+un.join(', ')+'</b>':''}</p><p class="mut">Once you finish, you cannot return to this ${PS()}.</p><div class="row"><button class="btn ghost" onclick="closeM()">Keep working</button><button class="btn gold" onclick="next()">${last?'Submit '+WK():'Finish '+PS()}</button></div>`)};
+ $('#fin').onclick=()=>{const un=qs.map((q,i)=>has(q)?'':i+1).filter(Boolean),last=pi+1>=S.exam.papers.length;modal(`<h3>Review this ${PS()}</h3><p>${qs.length-un.length} of ${qs.length} answered.${un.length?'<br>Unanswered: <b>'+un.join(', ')+'</b>':''}</p><p class="mut">Once you finish, you cannot return to this ${PS()}.</p><div class="row"><button class="btn ghost" onclick="closeM()">Keep working</button><button class="btn gold" onclick="next()">${last?'Submit '+WK():'Finish '+PS()}</button></div>`)};
  if(meta.audio)play(meta.audio)}
 async function play(f){const e=$('#aud');
  if(S.work&&S.work.kind==='homework'){e.textContent='Loading the recording…';try{const src=isDrive(f)?await getF(f):f;e.innerHTML=`<audio controls preload="auto" style="width:100%" src="${esc(src)}"></audio><small class="mut">You can play this recording as many times as you like.</small>`}catch(x){e.textContent='The recording could not load: '+(x.message||x)}return}if(played[f]){e.textContent='This recording has already been played.';return}played[f]=1;e.textContent='Loading the recording…';
