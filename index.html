@@ -462,7 +462,10 @@ function arm(){if(window._armed)return;window._armed=true;const v=()=>{if(!S.liv
  else modal(`<h3>Warning ${viol} of 2</h3><p>You left the ${WK()} window. ${viol===1?'You have one warning left.':'This was your last warning. Leaving again submits your ${WK()} immediately.'}</p><button class="btn w" onclick="closeM()">Return to ${WK()}</button>`)};
  document.addEventListener('visibilitychange',()=>document.hidden&&v());window.addEventListener('blur',v)}
 const head=r=>`<header class="xh"><div>${logo('xlogo')}<details class="inf"><summary>My details</summary><dl><dt>Name</dt><dd>${esc(S.me.name)}</dd>${S.work?`<dt>Email</dt><dd>${esc(S.me.email)}</dd>${S.exam.dl?`<dt>${S.work.kind==='homework'?'Deadline':'Available until'}</dt><dd>${new Date(S.exam.dl).toLocaleString()}</dd>`:''}`:`<dt>Class</dt><dd>${esc(S.me.cls)}</dd><dt>Exam code</dt><dd>${esc(S.me.code)}</dd><dt>Email</dt><dd>${esc(S.me.email)}</dd><dt>Date</dt><dd>${new Date(S.exam.start).toLocaleString()}</dd>`}</dl></details></div><div class="xt"><div class="sn">${SCHOOL}</div><h2>${esc(S.exam.title)}</h2></div><div class="xr">${r||''}</div></header>`;
-async function open(i){pi=i;try{papers[i]=papers[i]||await getP(i)}catch(e){return toast(e.message||e)}S.live=true;render();S.exam.hw?hwTimer(()=>{closeM();next()}):timer(S.exam.papers[i].minutes*60,()=>{closeM();next()})}
+async function open(i){pi=i;const c=$('#cont');if(c){c.disabled=true;c.textContent='Opening…'}
+ try{papers[i]=papers[i]||await Promise.race([getP(i),new Promise((_,no)=>setTimeout(()=>no(new Error('The server took too long to answer.')),45000))]);S.live=true;render()}
+ catch(e){delete PP[i];papers[i]=undefined;S.live=false;const m=String(e&&e.message||e),k=$('#cont');if(k){k.disabled=false;k.textContent='Try again';let t=$('#cerr');if(!t){t=document.createElement('p');t.id='cerr';t.className='err';k.after(t)}t.textContent=`Could not open ${PS()} ${i+1}: ${m}`}return toast(m)}
+ S.exam.hw?hwTimer(()=>{closeM();next()}):timer(S.exam.papers[i].minutes*60,()=>{closeM();next()})}
 function hwTimer(done){clearInterval(tmr);const dl=S.exam.hw.deadline,tick=()=>{const e=$('#tm');if(e){e.textContent='Due '+new Date(dl).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});e.classList.remove('low')}if(Date.now()+S.off>=dl){clearInterval(tmr);done()}};tick();tmr=setInterval(tick,15000)}
 function timer(sec,done){clearInterval(tmr);let t=sec;const tick=()=>{const e=$('#tm');if(e){e.textContent=fmt(t*1000);e.classList.toggle('low',t<300)}if(t--<=0){clearInterval(tmr);done()}};tick();tmr=setInterval(tick,1000)}
 const KIND=Object.fromEntries(Object.entries(QT).map(([k,v])=>[k,v[1]]));
@@ -492,7 +495,7 @@ async function play(f){const e=$('#aud');
 function next(){closeM();clearInterval(tmr);if(pi+1>=S.exam.papers.length)return finish();warmPaper(pi+1);S.live=false;const b=S.exam.papers[pi].brk;
  shell(`<div class="xs">${head('')}<main class="brk"><div class="card"><h2>${b?'Break time':'Next '+PS()}</h2><p>${b?`Your next ${PS()} starts automatically when the break ends, or you can continue early.`:`There is no break. The next ${PS()} starts the moment you continue.`}</p>${b?'<div class="cd" id="bk"></div>':''}<button class="btn gold" id="cont">Begin ${PS()} ${pi+2}</button></div></main></div>`);
  if(b){const end=Date.now()+b*60000,t=setInterval(()=>{const e=$('#bk');if(!e)return clearInterval(t);e.textContent=fmt(end-Date.now());if(Date.now()>=end){clearInterval(t);$('#cont').click()}},500)}
- $('#cont').onclick=()=>open(pi+1)}
+ const nx=pi+1;$('#cont').onclick=()=>open(nx)}
 async function finish(){S.live=false;clearInterval(tmr);
  shell(`<div class="brk"><div class="card"><h2>Submitting your ${WK()}…</h2><p class="mut">Please keep this page open.</p></div></div>`);
  try{await R('submit',S.tok,A,viol);closeM();try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}
@@ -865,7 +868,7 @@ async function sdDetail(code){$('#sdb').innerHTML='<div class="card"><p class="m
 async function startWork(code,b){if(b)b.disabled=true;let r;
  try{r=await R('stuStart',PTOK,code)}catch(e){if(b)b.disabled=false;return stuErr(e)}
  if(r.done){return stuOpen()}
- S=r;S.off=r.serverNow-Date.now();S.work={kind:r.kind,code:code};A={};viol=0;pi=0;papers=[];played={};
+ S=r;S.off=r.serverNow-Date.now();S.work={kind:r.kind,code:code};A={};viol=0;pi=0;papers=[],Object.keys(PP).forEach(k=>delete PP[k]);played={};
  if(r.kind==='homework')return open(0);    // relaxed: straight in, no rules, no full screen, no window tracking, recordings replay freely
  workRules()}
 function workRules(){const ps=S.exam.papers;
