@@ -962,7 +962,7 @@ function openWorkSubs(code){
  const ex=D.exams.find(e=>e.Code===code);if(!ex)return;
  const list=D.subs.map((r,i)=>({r,i})).filter(x=>x.r.Code===code).sort((a,b)=>new Date(b.r.SubmittedAt)-new Date(a.r.SubmittedAt));
  modal(`<div class="bar"><div><h3 style="margin:0">${esc(ex.Title)}</h3><p class="mut" style="margin:4px 0 0">${cap(ex.Kind)} · ${list.length} submission(s)</p></div><button class="btn sm ghost" onclick="closeM()">Close</button></div>
- ${list.length?`<div class="tw"><table><tr><th>Student</th><th>Class</th><th>Submitted</th><th>Status</th><th></th></tr>${list.map(({r,i})=>{const c=D.cands.find(x=>x.Code===code&&x.Username===r.Username)||{};return`<tr><td><b>${esc(nameOf(r))}</b></td><td>${esc((c.ClassNames||[]).join(', ')||c.Class||'—')}</td><td>${dateLabel(r.SubmittedAt)}</td><td>${esc(r.Status)}</td><td><button class="btn sm gold" onclick="gr(${i})">View & mark</button></td></tr>`}).join('')}</table></div>`:'<p class="mut">No students have submitted this work yet.</p>'}`,true);
+ ${list.length?`<div class="tw"><table><tr><th>Student</th><th>Class</th><th>Submitted</th><th>Score</th><th>Status</th><th></th></tr>${list.map(({r,i})=>{const c=D.cands.find(x=>x.Code===code&&x.Username===r.Username)||{};return`<tr><td><b>${esc(nameOf(r))}</b></td><td>${esc((c.ClassNames||[]).join(', ')||c.Class||'—')}</td><td>${dateLabel(r.SubmittedAt)}</td><td><b>${scoreOf(r)}</b></td><td>${esc(r.Status)}</td><td><button class="btn sm gold" onclick="gr(${i})">View & mark</button></td></tr>`}).join('')}</table></div>`:'<p class="mut">No students have submitted this work yet.</p>'}`,true);
 }
 /* ---- Assign an exam, assessment or homework to students or a whole class ---- */
 async function assignModal(code){
@@ -1033,6 +1033,14 @@ const lnk=(c,u,b)=>busy(b,async()=>{try{await R('sendLink',TOK,c,u,location.orig
 // Written answers are fetched only when a submission is opened, then kept for the rest of the session.
 const getAns=async i=>{const r=D.subs[i];if(r.Answers==null)r.Answers=await R('getAnswers',TOK,r.Code,r.Username);return JSON.parse(r.Answers||'{}')};
 const view=async i=>{const r=D.subs[i];modal('<h3>Loading answers…</h3>');try{const a=await getAns(i);modal(`<h3>Answers</h3>${D.questions.filter(q=>q.Code==r.Code).map((q,n)=>`<div class="gq"><b>${n+1}.</b> ${esc(q.Prompt)}<br>Answer: <b>${esc(a[q.Id])||'–'}</b><br><small>Key: ${esc(q.Answer)||'(marked by teacher)'}</small></div>`).join('')}<button class="btn w" onclick="closeM()">Close</button>`,true)}catch(e){closeM();toast(e.message||e)}};
+// Auto-marked answers and totals for the staff review window and submission list.
+const qMax=q=>q.Points===''?1:+q.Points;
+const scoreOf=r=>`${(+r.Auto||0)+(+r.Manual||0)} / ${D.questions.filter(q=>q.Code==r.Code).reduce((n,q)=>n+qMax(q),0)}`;
+const isRight=(q,v)=>{const n=x=>String(x==null?'':x).trim().toLowerCase().replace(/\s+/g,' ');if(n(v)==='')return false;
+ if(q.Type==='mcqm'){const f=x=>String(x).split(',').map(n).filter(Boolean).sort().join();return f(v)===f(q.Answer)}return String(q.Answer).split('|').some(k=>n(k)===n(v))};
+const ansText=(q,v)=>{if(v==null||v==='')return'No answer';const o=Array.isArray(q.Options)?q.Options:String(q.Options||'').split('|').filter(Boolean),p=String(v).split(',').map(x=>x.trim());
+ return o.length&&p.every(x=>/^[A-Z]$/i.test(x)&&o[x.toUpperCase().charCodeAt(0)-65]!=null)?p.map(x=>`${x.toUpperCase()}. ${o[x.toUpperCase().charCodeAt(0)-65]}`).join(', '):String(v)};
+const autoReview=(r,a)=>{const l=D.questions.filter(q=>q.Code==r.Code&&KIND[q.Type]!=='essay');return l.length?`<h4>Auto-marked answers</h4>${l.map((q,i)=>{const ok=isRight(q,a[q.Id]);return`<div class="gq"><b>${i+1}. ${esc(q.Prompt)}</b><div>Student’s answer: <b style="color:var(--${ok?'ok':'bad'})">${esc(ansText(q,a[q.Id]))}</b> ${ok?'✓':'✗'}</div><small>Correct answer: ${esc(q.Type==='mcqm'?ansText(q,q.Answer):String(q.Answer).split('|').map(k=>ansText(q,k)).join(' or '))} · ${ok?qMax(q):0} of ${qMax(q)} marks</small></div>`}).join('')}`:''};
 // The marking window: read the written answers, enter marks, and write the comment that goes into the result email and PDF.
 const gr=async i=>{
  const r=D.subs[i];modal('<h3>Loading submitted work…</h3>');let a;
@@ -1044,8 +1052,9 @@ const gr=async i=>{
  const mx=mq.reduce((s,q)=>s+(q.Points===''?1:+q.Points),0);
  const exam=D.exams.find(e=>e.Code===r.Code)||{};
  modal(`<h3>Review & mark submitted work</h3><p class="mut">${esc(nameOf(r))} · ${esc(exam.Title||r.Code)} · Submitted ${dateLabel(r.SubmittedAt)}</p>
+ <p><b>Score: ${scoreOf(r)}</b> <span class="mut">(auto ${+r.Auto||0}, teacher ${+r.Manual||0})</span></p>${autoReview(r,a)}
  ${mq.length?mq.map(q=>`<div class="gq"><b>${esc(q.Prompt)}</b><div class="student-answer">${esc(a[q.Id])||'<span class="mut">No answer submitted</span>'}</div><small>${wc(a[q.Id])} words · Maximum ${q.Points===''?1:q.Points} marks</small>
- <div class="fg mark-fields"><div><label>Question score</label><input type="number" min="0" max="${q.Points===''?1:q.Points}" step="0.5" data-qmark="${esc(q.Id)}" value="${oldMarks[q.Id]==null?'':esc(oldMarks[q.Id])}"></div><div><label>Feedback for this answer</label><textarea rows="2" data-qfeedback="${esc(q.Id)}" placeholder="What was good? What should improve?">${esc(oldFeedback[q.Id]||'')}</textarea></div></div></div>`).join(''):'<p class="mut">No written questions. Use the overall mark for speaking or other teacher-marked work.</p>'}
+ <div class="fg mark-fields"><div><label>Question score</label><input type="number" min="0" max="${q.Points===''?1:q.Points}" step="0.5" data-qmark="${esc(q.Id)}" value="${oldMarks[q.Id]==null?'':esc(oldMarks[q.Id])}"></div><div><label>Feedback for this answer</label><textarea rows="2" data-qfeedback="${esc(q.Id)}" placeholder="What was good? What should improve?">${esc(oldFeedback[q.Id]||'')}</textarea></div></div></div>`).join(''):''}
  <label for="gm">Overall manual mark${mx?` <small>(written questions total ${mx} marks; include speaking marks here if applicable)</small>`:''}</label><input id="gm" type="number" min="0" step="0.5" value="${esc(r.Manual==null?0:r.Manual)}">
  <label for="gc">Overall feedback for the student</label><textarea id="gc" rows="4" placeholder="Strengths, areas to improve, advice for next time…">${esc(r.Comment||'')}</textarea>
  <div class="row" style="margin-top:16px"><button class="btn gold" onclick="saveGrade(${i},this)">Save marks & feedback</button><button class="btn ghost" onclick="closeM()">Cancel</button></div>`,true);
